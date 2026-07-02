@@ -1,0 +1,263 @@
+/* =====================================================================
+   COACH LAUNCH — DESIGN TOKENS
+   Source: Reference/brand-style-guide.md + the working product-roadmap.html
+   The brand is dark-default. Use the dark tokens unless explicitly on
+   a white/light-grey marketing surface.
+   ===================================================================== */
+
+/* Brand font — Montserrat — self-hosted from /fonts.
+   Lato is still loaded from Google Fonts (no on-disk files yet).
+   Drop Lato TTFs in /fonts and mirror this @font-face block to fully self-host. */
+@font-face {
+  font-family: 'Montserrat';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('fonts/Montserrat-Regular.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Montserrat';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('fonts/Montserrat-Medium.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Montserrat';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  /* Bold is also used for the 600 semibold slot — close enough to avoid a synthetic weight. */
+  src: url('fonts/Montserrat-Bold.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Montserrat';
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  /* ExtraBold isn't provided; Black covers display weights — browser will synthesize 800 from 900 if needed. */
+  src: url('fonts/Montserrat-Black.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Montserrat';
+  font-style: normal;
+  font-weight: 900;
+  font-display: swap;
+  src: url('fonts/Montserrat-Black.ttf') format('truetype');
+}
+
+@import url('https://fonts.googleapis.com/css2?family=Lato:wght@400;700&display=swap');
+
+:root {
+  /* -------- BRAND COLOR -------- */
+  --crimson:        #db0063;   /* hero accent — drives every CTA */
+  --crimson-dark:   #a8004b;   /* hover / press */
+  --crimson-glow:   rgba(219, 0, 99, 0.18);
+  --crimson-tint:   rgba(219, 0, 99, 0.10);
+  --crimson-line:   rgba(219, 0, 99, 0.30);
+
+  /* -------- DARK NEUTRALS (default surfaces) -------- */
+  --black:          #0d0d0d;
+  --dark:           #111111;   /* page background */
+  --dark-2:         #1a1a1a;   /* card surface */
+  --dark-3:         #222222;   /* raised card / banner */
+  --dark-4:         #2b2b2b;   /* hairline / divider */
+  --dark-5:         #1f1f1f;   /* row hover */
+
+  /* -------- LIGHT NEUTRALS -------- */
+  --white:          #ffffff;
+  --off-white:      #f0f0f0;
+  --bg-light:       #f5f5f5;   /* light-mode page bg */
+  --line-light:     #e5e5e5;
+
+  /* -------- TEXT -------- */
+  --grey:           #555555;   /* mid grey for sub copy on light */
+  --light-grey:     #cccccc;   /* sub copy on dark */
+  --text-on-dark:   #ffffff;
+  --text-on-light:  #1a1a1a;
+  --muted:          #888888;
+
+  /* -------- SEMANTIC (used sparingly — crimson does most of the work) -------- */
+  --success:        #15803d;
+  --warn:           #d97706;
+  --error:          #dc2626;
+
+  /* -------- TYPE -------- */
+  --font-display:   'Montserrat', 'Helvetica Neue', Arial, sans-serif;
+  --font-body:      'Montserrat', 'Helvetica Neue', Arial, sans-serif;
+  --font-alt-body:  'Lato', 'Helvetica Neue', Arial, sans-serif; /* long-form passages */
+
+  /* font-size scale (display-led, all-caps friendly) */
+  --fs-eyebrow:     11px;
+  --fs-micro:       12px;
+  --fs-body:        15px;
+  --fs-body-lg:     17px;
+  --fs-h4:          20px;
+  --fs-h3:          26px;
+  --fs-h2:          38px;
+  --fs-h1:          58px;     /* clamps down on mobile */
+
+  /* tracking — caps are tracked open, body is normal */
+  --track-eyebrow:  0.22em;
+  --track-label:    0.18em;
+  --track-caps:     0.04em;
+  --track-tight:    -0.02em;
+
+  /* line heights */
+  --lh-display:     1.08;
+  --lh-heading:     1.15;
+  --lh-body:        1.7;
+
+  /* weights */
+  --w-regular:      400;
+  --w-medium:       500;
+  --w-semi:         600;
+  --w-bold:         700;
+  --w-extrabold:    800;
+  --w-black:        900;
+
+  /* -------- LAYOUT -------- */
+  --radius-sharp:   2px;
+  --radius:         4px;     /* default — very subtle */
+  --radius-pill:    999px;
+  --border-accent:  3px;     /* the crimson left-stripe */
+  --container-max:  960px;
+  --gutter:         32px;
+
+  /* spacing scale */
+  --space-1:        4px;
+  --space-2:        8px;
+  --space-3:        12px;
+  --space-4:        16px;
+  --space-5:        24px;
+  --space-6:        32px;
+  --space-7:        48px;
+  --space-8:        72px;
+  --space-9:        96px;
+
+  /* shadows — minimal, dark UI doesn't lean on them */
+  --shadow-sm:      0 1px 2px rgba(0, 0, 0, 0.30);
+  --shadow:         0 2px 6px rgba(0, 0, 0, 0.40);
+  --shadow-glow:    0 0 0 1px var(--crimson), 0 6px 24px var(--crimson-glow);
+
+  /* motion */
+  --t-fast:         0.15s ease;
+  --t:              0.20s ease;
+  --t-slow:         0.30s ease;
+}
+
+/* =====================================================================
+   SEMANTIC TYPE — apply directly or use as a reference
+   ===================================================================== */
+
+.cl-eyebrow {
+  font-family: var(--font-display);
+  font-size: var(--fs-eyebrow);
+  font-weight: var(--w-bold);
+  letter-spacing: var(--track-eyebrow);
+  text-transform: uppercase;
+  color: var(--crimson);
+}
+
+.cl-h1, h1.cl {
+  font-family: var(--font-display);
+  font-size: clamp(36px, 6vw, var(--fs-h1));
+  font-weight: var(--w-black);
+  line-height: var(--lh-display);
+  letter-spacing: var(--track-tight);
+  text-transform: uppercase;
+  color: var(--text-on-dark);
+}
+
+.cl-h2, h2.cl {
+  font-family: var(--font-display);
+  font-size: clamp(26px, 4vw, var(--fs-h2));
+  font-weight: var(--w-black);
+  line-height: var(--lh-heading);
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+}
+
+.cl-h3, h3.cl {
+  font-family: var(--font-display);
+  font-size: var(--fs-h3);
+  font-weight: var(--w-extrabold);
+  text-transform: uppercase;
+  letter-spacing: var(--track-caps);
+  line-height: 1.2;
+}
+
+.cl-h4, h4.cl {
+  font-family: var(--font-display);
+  font-size: var(--fs-h4);
+  font-weight: var(--w-extrabold);
+  text-transform: uppercase;
+  letter-spacing: var(--track-caps);
+}
+
+.cl-body {
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  font-weight: var(--w-regular);
+  line-height: var(--lh-body);
+  color: var(--light-grey);
+}
+
+.cl-body-lg {
+  font-family: var(--font-body);
+  font-size: var(--fs-body-lg);
+  font-weight: var(--w-medium);
+  line-height: var(--lh-body);
+}
+
+.cl-label {
+  font-family: var(--font-display);
+  font-size: 10px;
+  font-weight: var(--w-bold);
+  letter-spacing: var(--track-label);
+  text-transform: uppercase;
+  color: var(--grey);
+}
+
+.cl-quote {
+  font-family: var(--font-display);
+  font-size: var(--fs-body);
+  font-style: italic;
+  font-weight: var(--w-medium);
+  line-height: var(--lh-body);
+  border-left: 4px solid var(--crimson);
+  padding: 16px 22px;
+  background: var(--dark-3);
+  color: var(--off-white);
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+
+/* =====================================================================
+   UTILITY — surface presets
+   ===================================================================== */
+
+.cl-surface-dark   { background: var(--dark);   color: var(--white); }
+.cl-surface-dark-2 { background: var(--dark-2); color: var(--white); }
+.cl-surface-card   { background: var(--dark-2); border: 1px solid var(--dark-4); border-radius: var(--radius); }
+.cl-surface-light  { background: var(--bg-light); color: var(--text-on-light); }
+
+/* Subtle crimson grid texture — the signature background motif */
+.cl-grid-bg::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(219, 0, 99, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(219, 0, 99, 0.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Crimson hairline divider */
+.cl-divider {
+  width: 48px;
+  height: 3px;
+  background: var(--crimson);
+  margin: 20px 0 32px;
+}

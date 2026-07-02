@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Funnel Comparison</title>
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <link rel="stylesheet" href="colors_and_type.css">
+    <link rel="icon" type="image/png" href="logo-icon.png">
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      body { font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #111111; }
+      #root { min-height: 100vh; position: relative; z-index: 1; }
+      /* signature faint crimson grid */
+      body::before {
+        content: ''; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+        background-image:
+          linear-gradient(rgba(219,0,99,0.035) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(219,0,99,0.035) 1px, transparent 1px);
+        background-size: 40px 40px;
+      }
+    </style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useMemo } = React;
+
+/* =============================================================
+   BRAND CONFIG  ——  edit everything here to re-skin the page.
+   Nothing below this block needs to change for a rebrand.
+   ============================================================= */
+const BRAND = {
+  // --- Text ---
+  kicker: "Customer Engine",                                   // small uppercase label above the title
+  title: "Money Model Comparison",                             // main headline
+  tagline: "22 Money Models Tested. 2 Winners.",               // sub-headline under the divider
+  subtitle: "$3,000 ad spend · $15 CPL · 200 leads · Medium scenario",
+  pageTitle: "Money Model Comparison — Coach Launch",          // browser tab title
+  footer: "Money Model Comparison v1.0 — Coach Launch — coachlaunch.com",
+  bottomLineLabel: "THE BOTTOM LINE",
+  logo: "logo-light.png",                                      // header logo (light logo for dark surface)
+
+  // --- Colors --- (Coach Launch: dark-first, crimson is the ONLY accent) ---
+  accent: "#db0063",     // crimson — kicker, highlights, active buttons, HT winner, section labels
+  green: "#db0063",      // "good" — session revenue, high nurture (mapped to crimson)
+  yellow: "#888888",     // "medium" — mid nurture (muted grey)
+  red: "#dc2626",        // genuine failure — 0 customers, low nurture, broken
+
+  bg: "#111111",         // page background (near-black)
+  card: "#1a1a1a",       // default card surface
+  text: "#ffffff",       // primary text
+  textDim: "#cccccc",    // secondary text
+  textMuted: "#888888",  // tertiary / labels
+  border: "#2b2b2b",     // hairline borders
+  inputBg: "#0d0d0d",    // insets / metric tiles / bars (wells)
+
+  // Winner / loser card accents  (winner = GREEN highlight so the 2 winners pop)
+  winnerAccent: "#22c55e", // vivid green — winner rank badge, analysis stripe, glow
+  winnerBg: "#0f2419",     // dark green-tinted surface
+  winnerBorder: "#22c55e", // green border
+  loserBg: "#1a1113",
+  loserBorder: "#3a1f26",
+
+  // Winner badge colors (both green-family; solid vs tinted for HT vs Membership)
+  htBadgeBg: "#22c55e",    htBadgeText: "#062012",
+  memBadgeBg: "#123322",   memBadgeText: "#4ade80",
+
+  // Badge labels
+  htWinnerLabel: "★ HT Winner",
+  memWinnerLabel: "★ Membership Winner",
+};
+
+// Derived palette used throughout (kept identical to original structure).
+const COLORS = {
+  bg: BRAND.bg,
+  card: BRAND.card,
+  accent: BRAND.accent,
+  green: BRAND.green,
+  greenDim: "#166534",
+  red: BRAND.red,
+  redDim: "#2a1215",
+  yellow: BRAND.yellow,
+  yellowDim: "#713f12",
+  gold: "#f59e0b",
+  text: BRAND.text,
+  textDim: BRAND.textDim,
+  textMuted: BRAND.textMuted,
+  border: BRAND.border,
+  inputBg: BRAND.inputBg,
+  winnerAccent: BRAND.winnerAccent,
+  winnerBg: BRAND.winnerBg,
+  winnerBorder: BRAND.winnerBorder,
+  loserBg: BRAND.loserBg,
+  loserBorder: BRAND.loserBorder,
+};
+/* ===================  END BRAND CONFIG  =================== */
+
+const MODELS = [
+  {
+    id: 1, name: "Free LM → VSL → Paid Call $299", short: "LM → VSL → Paid SS",
+    frontend: "Free Lead Magnet", mechanism: "VSL", cta: "Paid $299 Session",
+    backend: "HT $5K+",
+    leads: 200, viewers: 90, viewRate: 0.45, actionCount: 5, actionRate: 0.05,
+    showRate: 0.90, showed: 4, closeRate: 0.65, customers: 3,
+    sessionRev: 1495, programRev: 15000, day0Cash: 16495,
+    cac: 1000, day0Roi: 5.50, day90Roi: 7.0,
+    nurture: "High", complexity: "Medium", emailCapture: true,
+    winner: "ht", verdict: "★★ BEST HT PATH — high ROI + email capture + nurture",
+    notes: "The High Ticket Path winner. Paid sessions filter for quality, generate revenue on their own, and convert at 65%. Email capture enables 90-day Ninja Content Sequence."
+  },
+  {
+    id: 2, name: "Free Masterclass → Paid Call $299", short: "Masterclass → Paid SS",
+    frontend: "Free Masterclass", mechanism: "Live Masterclass", cta: "Paid $299 Session",
+    backend: "HT $5K+",
+    leads: 200, viewers: 70, viewRate: 0.35, actionCount: 4, actionRate: 0.06,
+    showRate: 0.90, showed: 4, closeRate: 0.65, customers: 3,
+    sessionRev: 1196, programRev: 15000, day0Cash: 16196,
+    cac: 1000, day0Roi: 5.40, day90Roi: 7.5,
+    nurture: "High", complexity: "Medium", emailCapture: true,
+    winner: "membership", verdict: "★★★ BEST MEMBERSHIP PATH — live trust + paid filter + evolves to masterclasses-only",
+    notes: "The Membership Path winner. Live masterclass builds maximum trust. Paid session validates offer. Graduates to masterclass-only (no calls) in Phase 2."
+  },
+  {
+    id: 3, name: "VSL Direct → Paid Call $299", short: "Direct VSL → Paid SS",
+    frontend: "Direct to VSL", mechanism: "VSL", cta: "Paid $299 Session",
+    backend: "HT $5K+",
+    leads: 200, viewers: 120, viewRate: 0.60, actionCount: 6, actionRate: 0.05,
+    showRate: 0.90, showed: 5, closeRate: 0.65, customers: 3,
+    sessionRev: 1794, programRev: 15000, day0Cash: 16794,
+    cac: 1000, day0Roi: 5.60, day90Roi: 6.5,
+    nurture: "Low", complexity: "Low", emailCapture: false,
+    verdict: "Highest Day 0 — but no email capture kills nurture",
+    notes: "Higher view rate (no opt-in friction) but no email = no Ninja Content Sequence. Loses 80% of long-term conversions."
+  },
+  {
+    id: 4, name: "Free Masterclass → Membership", short: "Masterclass → Membership",
+    frontend: "Free Masterclass", mechanism: "Live Masterclass", cta: "Membership",
+    backend: "Membership $199/mo",
+    leads: 200, viewers: 70, viewRate: 0.35, actionCount: 6, actionRate: 0.08,
+    showRate: null, showed: null, closeRate: null, customers: 6,
+    sessionRev: 0, programRev: 5397, day0Cash: 5397,
+    cac: 500, day0Roi: 1.80, day90Roi: 4.5,
+    nurture: "High", complexity: "Low", emailCapture: true,
+    verdict: "MRR model — lower Day 0 but compounds. The scaled membership play.",
+    notes: "Masterclass pitches membership directly. Lower Day 0 cash but builds compounding MRR. This is Phase 2 of the Membership Path."
+  },
+  {
+    id: 5, name: "Free LM → VSL → Application", short: "LM → VSL → Application",
+    frontend: "Free Lead Magnet", mechanism: "VSL", cta: "Application",
+    backend: "HT $5K+",
+    leads: 200, viewers: 90, viewRate: 0.45, actionCount: 5, actionRate: 0.06,
+    showRate: 0.45, showed: null, closeRate: 0.45, customers: 2,
+    sessionRev: 0, programRev: 10000, day0Cash: 10000,
+    cac: 1500, day0Roi: 3.33, day90Roi: 4.0,
+    nurture: "High", complexity: "Medium", emailCapture: true,
+    verdict: "Solid but application friction loses 70% of prospects.",
+    notes: "Applications filter quality but also filter out legitimate buyers. No session revenue offsets ad spend."
+  },
+  {
+    id: 6, name: "Free Masterclass → Application", short: "Masterclass → Application",
+    frontend: "Free Masterclass", mechanism: "Live Masterclass", cta: "Application",
+    backend: "HT $5K+",
+    leads: 200, viewers: 70, viewRate: 0.35, actionCount: 6, actionRate: 0.08,
+    showRate: 0.45, showed: null, closeRate: 0.45, customers: 3,
+    sessionRev: 0, programRev: 15000, day0Cash: 15000,
+    cac: 1000, day0Roi: 5.00, day90Roi: 7.0,
+    nurture: "High", complexity: "Medium", emailCapture: true,
+    verdict: "Masterclass builds trust but application still adds unnecessary friction.",
+    notes: "Good numbers despite the application step. Imagine these numbers WITHOUT the application friction — that's Model #2."
+  },
+  {
+    id: 7, name: "VSL Direct → Application", short: "Direct VSL → Application",
+    frontend: "Direct to VSL", mechanism: "VSL", cta: "Application",
+    backend: "HT $5K+",
+    leads: 200, viewers: 120, viewRate: 0.60, actionCount: 7, actionRate: 0.06,
+    showRate: 0.45, showed: null, closeRate: 0.45, customers: 3,
+    sessionRev: 0, programRev: 15000, day0Cash: 15000,
+    cac: 1000, day0Roi: 5.00, day90Roi: 5.5,
+    nurture: "Low", complexity: "Low", emailCapture: false,
+    verdict: "Strong Day 0 but no email capture = no long-term nurture.",
+    notes: "No opt-in means more viewers but you lose the ability to follow up. No nurture = no wine, only milk."
+  },
+  {
+    id: 8, name: "Free LM → VSL → Free Call", short: "LM → VSL → Free Call",
+    frontend: "Free Lead Magnet", mechanism: "VSL", cta: "Free Call",
+    backend: "HT $5K+",
+    leads: 200, viewers: 90, viewRate: 0.45, actionCount: 7, actionRate: 0.08,
+    showRate: 0.50, showed: 4, closeRate: 0.25, customers: 1,
+    sessionRev: 0, programRev: 5000, day0Cash: 5000,
+    cac: 3000, day0Roi: 1.67, day90Roi: 2.5,
+    nurture: "High", complexity: "High", emailCapture: true,
+    broken: true,
+    verdict: "Free calls kill this. 50% no-shows, 25% close rate, $0 session revenue.",
+    notes: "The classic broken model. More people book but half don't show. The ones who show aren't committed. Need closers at scale."
+  },
+  {
+    id: 9, name: "VSL Direct → Free Call", short: "Direct VSL → Free Call",
+    frontend: "Direct to VSL", mechanism: "VSL", cta: "Free Call",
+    backend: "HT $5K+",
+    leads: 200, viewers: 120, viewRate: 0.60, actionCount: 10, actionRate: 0.08,
+    showRate: 0.50, showed: 5, closeRate: 0.25, customers: 1,
+    sessionRev: 0, programRev: 5000, day0Cash: 5000,
+    cac: 3000, day0Roi: 1.67, day90Roi: 2.5,
+    nurture: "Low", complexity: "High", emailCapture: false,
+    broken: true,
+    verdict: "All the free call problems + no email capture. Worst of both worlds.",
+    notes: "Same free call disaster plus no ability to nurture. You're paying $3,000 per customer with no way to recover the leads that don't convert."
+  },
+  {
+    id: 10, name: "Free Masterclass → Free Call", short: "Masterclass → Free Call",
+    frontend: "Free Masterclass", mechanism: "Live Masterclass", cta: "Free Call",
+    backend: "HT $5K+",
+    leads: 200, viewers: 70, viewRate: 0.35, actionCount: 5, actionRate: 0.07,
+    showRate: 0.50, showed: 3, closeRate: 0.25, customers: 1,
+    sessionRev: 0, programRev: 5000, day0Cash: 5000,
+    cac: 3000, day0Roi: 1.67, day90Roi: 3.0,
+    nurture: "High", complexity: "High", emailCapture: true,
+    broken: true,
+    verdict: "Masterclass builds trust then free call destroys it with no-shows and tire kickers.",
+    notes: "The masterclass does its job brilliantly. Then you funnel all that trust into a free call mechanism that wastes it. Switch to paid sessions and this becomes Model #2."
+  },
+  {
+    id: 11, name: "$27 Masterclass → Paid Call $299", short: "$27 CM → Paid SS",
+    frontend: "Paid Masterclass $27", mechanism: "Paid Masterclass", cta: "Paid $299 Session",
+    backend: "HT $5K+",
+    leads: 200, viewers: null, viewRate: 0.05, actionCount: 10, actionRate: 0.05,
+    showRate: 0.90, showed: 8, closeRate: 0.65, customers: 1,
+    sessionRev: 569, programRev: 5000, day0Cash: 5569,
+    cac: 3000, day0Roi: 1.86, day90Roi: 3.0,
+    nurture: "Med", complexity: "High", emailCapture: true,
+    verdict: "Scale phase only — needs $10K+/mo volume to produce enough buyers.",
+    notes: "The $27 front end filters for buyers (great) but only 5% of leads purchase at this stage. This is Phase 2/Maximize — not where you start."
+  },
+  {
+    id: 12, name: "$27 Masterclass → Membership", short: "$27 CM → Membership",
+    frontend: "Paid Masterclass $27", mechanism: "Paid Masterclass", cta: "Membership",
+    backend: "Membership $199/mo",
+    leads: 200, viewers: null, viewRate: 0.05, actionCount: 10, actionRate: 0.05,
+    showRate: null, showed: null, closeRate: null, customers: 1,
+    sessionRev: 270, programRev: 899, day0Cash: 1169,
+    cac: 3000, day0Roi: 0.39, day90Roi: 1.5,
+    nurture: "Med", complexity: "Medium", emailCapture: true,
+    broken: true,
+    verdict: "Underwater at $3K spend. Only works at Scale phase with massive volume.",
+    notes: "Same volume problem as #11 but with lower per-customer revenue. This is the Maximize phase model — $27 CM → Evergreen Masterclass → Membership."
+  },
+  {
+    id: 13, name: "$27 Masterclass → Application", short: "$27 CM → Application",
+    frontend: "Paid Masterclass $27", mechanism: "Paid Masterclass", cta: "Application",
+    backend: "HT $5K+",
+    leads: 200, viewers: null, viewRate: 0.05, actionCount: 10, actionRate: 0.05,
+    showRate: 0.45, showed: null, closeRate: 0.45, customers: 0,
+    sessionRev: 270, programRev: 0, day0Cash: 270,
+    cac: null, day0Roi: 0.09, day90Roi: 0.5,
+    nurture: "Med", complexity: "High", emailCapture: true,
+    broken: true,
+    verdict: "BROKEN — double friction (paid + application) at low volume = zero customers.",
+    notes: "Paid front end + application = friction on friction. At 200 leads, the math produces zero enrolled clients. Needs $10K+ minimum spend."
+  },
+  {
+    id: 14, name: "$27 Masterclass → Free Call", short: "$27 CM → Free Call",
+    frontend: "Paid Masterclass $27", mechanism: "Paid Masterclass", cta: "Free Call",
+    backend: "HT $5K+",
+    leads: 200, viewers: null, viewRate: 0.05, actionCount: 10, actionRate: 0.05,
+    showRate: 0.50, showed: 4, closeRate: 0.25, customers: 0,
+    sessionRev: 270, programRev: 0, day0Cash: 270,
+    cac: null, day0Roi: 0.09, day90Roi: 0.3,
+    nurture: "Med", complexity: "High", emailCapture: true,
+    broken: true,
+    verdict: "BROKEN — paid front end solves the wrong problem, then free call breaks everything.",
+    notes: "You paid to filter for buyers... then put them through a free call? The $27 pre-qualifies but the free call un-qualifies. Contradictory model."
+  },
+  {
+    id: 15, name: "Free LM → VSL → Direct Membership", short: "LM → VSL → Membership",
+    frontend: "Free Lead Magnet", mechanism: "VSL", cta: "Membership",
+    backend: "Membership $199/mo",
+    leads: 200, viewers: 90, viewRate: 0.45, actionCount: null, actionRate: 0.03,
+    showRate: null, showed: null, closeRate: null, customers: 3,
+    sessionRev: 0, programRev: 2697, day0Cash: 2697,
+    cac: 1000, day0Roi: 0.90, day90Roi: 2.5,
+    nurture: "High", complexity: "Low", emailCapture: true,
+    verdict: "VSL can sell membership but lower Day 0 than masterclass path. Viable at scale.",
+    notes: "Works but underperforms the masterclass path. VSL doesn't build the same depth of trust as a 60-90 minute live masterclass. Better as a Scale phase addition."
+  },
+  {
+    id: 16, name: "VSL Direct → Membership", short: "Direct VSL → Membership",
+    frontend: "Direct to VSL", mechanism: "VSL", cta: "Membership",
+    backend: "Membership $199/mo",
+    leads: 200, viewers: 120, viewRate: 0.60, actionCount: null, actionRate: 0.03,
+    showRate: null, showed: null, closeRate: null, customers: 4,
+    sessionRev: 0, programRev: 3596, day0Cash: 3596,
+    cac: 750, day0Roi: 1.20, day90Roi: 3.0,
+    nurture: "Low", complexity: "Low", emailCapture: false,
+    verdict: "Higher volume but no email capture. Can't nurture the 97% who don't buy.",
+    notes: "More viewers convert but you lose the long game. No email = no Ninja Content Sequence = leads are milk, not wine."
+  },
+  {
+    id: 17, name: "Free Community → Free Call", short: "Free Community → Free Call",
+    frontend: "Free Community", mechanism: "Community Content", cta: "Free Call",
+    backend: "HT $5K+",
+    leads: 200, viewers: null, viewRate: null, actionCount: 3, actionRate: 0.015,
+    showRate: 0.50, showed: 2, closeRate: 0.25, customers: 0,
+    sessionRev: 0, programRev: 0, day0Cash: 0,
+    cac: null, day0Roi: 0, day90Roi: 0.5,
+    nurture: "Low", complexity: "High", emailCapture: false,
+    broken: true,
+    verdict: "BROKEN — trains audience to expect free, then asks them to buy. Conversion near zero.",
+    notes: "Free communities attract freebie seekers. You've conditioned them that your stuff is free. Asking for $5K+ after giving everything away creates cognitive dissonance."
+  },
+  {
+    id: 18, name: "Free Community → Application", short: "Free Community → Application",
+    frontend: "Free Community", mechanism: "Community Content", cta: "Application",
+    backend: "HT $5K+",
+    leads: 200, viewers: null, viewRate: null, actionCount: 4, actionRate: 0.02,
+    showRate: 0.45, showed: null, closeRate: 0.45, customers: 1,
+    sessionRev: 0, programRev: 5000, day0Cash: 5000,
+    cac: 3000, day0Roi: 1.67, day90Roi: 2.0,
+    nurture: "Low", complexity: "High", emailCapture: false,
+    broken: true,
+    verdict: "Slow, unpredictable, and builds free-expectation audience.",
+    notes: "Marginally better than free calls but same core problem — free community conditions people not to pay. The few who apply are the exception, not a scalable system."
+  },
+  {
+    id: 19, name: "Free Community → Membership Upgrade", short: "Free Community → Membership",
+    frontend: "Free Community", mechanism: "Community Content", cta: "Membership",
+    backend: "Membership $199/mo",
+    leads: 200, viewers: null, viewRate: null, actionCount: null, actionRate: 0.02,
+    showRate: null, showed: null, closeRate: null, customers: 2,
+    sessionRev: 0, programRev: 1798, day0Cash: 1798,
+    cac: 1500, day0Roi: 0.60, day90Roi: 1.5,
+    nurture: "Low", complexity: "Medium", emailCapture: false,
+    broken: true,
+    verdict: "BROKEN — 'give it away free then charge' model. Underwater with terrible conversion.",
+    notes: "Chapter 2's 'Free Community → Hope They Upgrade' model. You trained them that your content is free. Now you want $199/month? They're confused, not convinced."
+  },
+  {
+    id: 20, name: "Cold Traffic → Membership Page", short: "Cold Traffic → Join Page",
+    frontend: "None", mechanism: "None", cta: "Membership",
+    backend: "Membership $199/mo",
+    leads: 200, viewers: null, viewRate: null, actionCount: null, actionRate: 0.005,
+    showRate: null, showed: null, closeRate: null, customers: 1,
+    sessionRev: 0, programRev: 899, day0Cash: 899,
+    cac: 3000, day0Roi: 0.30, day90Roi: 0.8,
+    nurture: "None", complexity: "Low", emailCapture: false,
+    broken: true,
+    verdict: "BROKEN — proposing on the first date. No trust, no conversion event, no sale.",
+    notes: "Sending strangers directly to a $199/month membership page. No VSL, no masterclass, no conversion mechanism. Would you subscribe to a stranger's membership from a Facebook ad?"
+  },
+  {
+    id: 21, name: "Launch Model (2-3x/year) → Membership", short: "Launch Model → Membership",
+    frontend: "Launch Campaign", mechanism: "Email Sequence", cta: "Membership",
+    backend: "Membership $199/mo",
+    leads: 200, viewers: null, viewRate: null, actionCount: null, actionRate: 0.04,
+    showRate: null, showed: null, closeRate: null, customers: 8,
+    sessionRev: 0, programRev: 7192, day0Cash: 7192,
+    cac: 375, day0Roi: 2.40, day90Roi: 3.5,
+    nurture: "Med", complexity: "High", emailCapture: true,
+    broken: true,
+    verdict: "Works... once. Then twice. Then your list burns out and revenue becomes a rollercoaster.",
+    notes: "First launch: great. Second: okay. Third: audience has 'launch fatigue.' Revenue is spiky — feast or famine. No predictable MRR between launches. Chapter 2's hostage situation."
+  },
+  {
+    id: 22, name: "Low Ticket Course $47 → Membership Upsell", short: "$47 Course → Membership Upsell",
+    frontend: "Low Ticket $47", mechanism: "Course Content", cta: "Membership Upsell",
+    backend: "Membership $199/mo",
+    leads: 200, viewers: null, viewRate: 0.04, actionCount: 8, actionRate: 0.04,
+    showRate: null, showed: null, closeRate: null, customers: 1,
+    sessionRev: 376, programRev: 899, day0Cash: 1275,
+    cac: 3000, day0Roi: 0.43, day90Roi: 1.0,
+    nurture: "Med", complexity: "Medium", emailCapture: true,
+    broken: true,
+    verdict: "BROKEN — one-time buyers ≠ subscribers. 3-5% upsell rate. Selling a cookbook then pitching a personal chef.",
+    notes: "Chapter 2's mismatch model. Someone who buys a $47 course wants a specific solution, not ongoing coaching. Different buying intent entirely."
+  },
+];
+
+function RoiBar({ value, max }) {
+  const pct = Math.min((value / max) * 100, 100);
+  const color = value >= 5 ? "#db0063" : value >= 3 ? "#b02057" : value >= 1.5 ? "#7a2f48" : "#555555";
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 120 }}>
+      <div style={{ flex: 1, height: 8, background: COLORS.inputBg, borderRadius: 4, overflow: "hidden" }}>
+        <div style={{ height: "100%", width: `${pct}%`, background: color, borderRadius: 4, transition: "width 0.3s" }} />
+      </div>
+      <span style={{ fontSize: 13, fontWeight: 700, color, minWidth: 36, textAlign: "right" }}>{value.toFixed(1)}×</span>
+    </div>
+  );
+}
+
+function WinnerBadge({ type }) {
+  const isHt = type === "ht";
+  return (
+    <span style={{
+      display: "inline-block",
+      padding: "3px 10px",
+      borderRadius: 999,
+      fontSize: 10,
+      fontWeight: 800,
+      letterSpacing: 0.8,
+      background: isHt ? BRAND.htBadgeBg : BRAND.memBadgeBg,
+      color: isHt ? BRAND.htBadgeText : BRAND.memBadgeText,
+      border: `1px solid ${isHt ? "#22c55e55" : "#4ade8055"}`,
+      textTransform: "uppercase",
+    }}>{isHt ? BRAND.htWinnerLabel : BRAND.memWinnerLabel}</span>
+  );
+}
+
+function BrokenBadge() {
+  return (
+    <span style={{
+      display: "inline-block",
+      padding: "3px 8px",
+      borderRadius: 999,
+      fontSize: 10,
+      fontWeight: 700,
+      background: COLORS.redDim,
+      color: COLORS.red,
+      border: `1px solid ${COLORS.red}40`,
+      textTransform: "uppercase",
+    }}>Broken</span>
+  );
+}
+
+function fmt(n) {
+  if (n === null || n === undefined) return "—";
+  if (n >= 10000) return "$" + Math.round(n).toLocaleString();
+  return "$" + n.toLocaleString(undefined, { maximumFractionDigits: 0 });
+}
+
+function FunnelComparison() {
+  const [sortBy, setSortBy] = useState("day0Roi");
+  const [filter, setFilter] = useState("all");
+  const [expanded, setExpanded] = useState(null);
+
+  const sorted = useMemo(() => {
+    let filtered = [...MODELS];
+    if (filter === "winners") filtered = filtered.filter(m => m.winner);
+    if (filter === "ht") filtered = filtered.filter(m => m.backend.includes("HT") || m.backend.includes("5K"));
+    if (filter === "membership") filtered = filtered.filter(m => m.backend.includes("Membership"));
+    if (filter === "broken") filtered = filtered.filter(m => m.broken);
+    if (filter === "viable") filtered = filtered.filter(m => !m.broken);
+
+    filtered.sort((a, b) => {
+      if (sortBy === "day0Roi") return b.day0Roi - a.day0Roi;
+      if (sortBy === "day90Roi") return b.day90Roi - a.day90Roi;
+      if (sortBy === "day0Cash") return b.day0Cash - a.day0Cash;
+      if (sortBy === "cac") return (a.cac || 99999) - (b.cac || 99999);
+      if (sortBy === "customers") return b.customers - a.customers;
+      return 0;
+    });
+    return filtered;
+  }, [sortBy, filter]);
+
+  const maxRoi = Math.max(...MODELS.map(m => m.day0Roi));
+
+  return (
+    <div style={{
+      minHeight: "100vh",
+      background: "transparent",
+      color: COLORS.text,
+      fontFamily: '"Montserrat", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+      padding: "28px 16px 40px",
+    }}>
+      <div style={{ maxWidth: 860, margin: "0 auto" }}>
+        {/* Header */}
+        <div style={{ textAlign: "center", marginBottom: 24 }}>
+          <img src={BRAND.logo} alt="Coach Launch" style={{ height: 34, width: "auto", marginBottom: 18, opacity: 0.95 }} />
+          <div style={{ fontSize: 11, fontWeight: 700, color: COLORS.accent, textTransform: "uppercase", letterSpacing: "0.22em", marginBottom: 8 }}>{BRAND.kicker}</div>
+          <h1 style={{ fontSize: 28, fontWeight: 900, margin: 0, letterSpacing: "-0.02em", textTransform: "uppercase", lineHeight: 1.1 }}>{BRAND.title}</h1>
+          <div style={{ width: 48, height: 3, background: COLORS.accent, margin: "14px auto 0" }} />
+          <div style={{ fontSize: 15, fontWeight: 700, color: COLORS.text, margin: "14px 0 0", textTransform: "uppercase", letterSpacing: "0.03em" }}>{BRAND.tagline}</div>
+          <p style={{ fontSize: 13, color: COLORS.textDim, margin: "8px 0 0", fontWeight: 500 }}>{BRAND.subtitle}</p>
+        </div>
+
+        {/* Legend */}
+        <div style={{
+          display: "flex", gap: 16, justifyContent: "center", marginBottom: 16, flexWrap: "wrap",
+        }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+            <div style={{ width: 10, height: 10, borderRadius: "50%", background: "#db0063" }} />
+            <span style={{ fontSize: 11, color: COLORS.textDim }}>5×+ ROI</span>
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+            <div style={{ width: 10, height: 10, borderRadius: "50%", background: "#b02057" }} />
+            <span style={{ fontSize: 11, color: COLORS.textDim }}>3-5× ROI</span>
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+            <div style={{ width: 10, height: 10, borderRadius: "50%", background: "#7a2f48" }} />
+            <span style={{ fontSize: 11, color: COLORS.textDim }}>1.5-3× ROI</span>
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+            <div style={{ width: 10, height: 10, borderRadius: "50%", background: "#555555" }} />
+            <span style={{ fontSize: 11, color: COLORS.textDim }}>Below 1.5×</span>
+          </div>
+        </div>
+
+        {/* Filters */}
+        <div style={{ display: "flex", gap: 6, marginBottom: 12, flexWrap: "wrap", justifyContent: "center" }}>
+          {[
+            { v: "all", l: "All 22" }, { v: "winners", l: "★ Winners" }, { v: "viable", l: "Viable" },
+            { v: "broken", l: "Broken" }, { v: "ht", l: "HT Only" }, { v: "membership", l: "Membership Only" }
+          ].map(f => (
+            <button key={f.v} onClick={() => setFilter(f.v)} style={{
+              padding: "7px 16px", borderRadius: 2, border: `1px solid ${filter === f.v ? COLORS.accent : COLORS.border}`,
+              background: filter === f.v ? COLORS.accent : "transparent",
+              color: filter === f.v ? "#fff" : COLORS.textMuted,
+              fontSize: 11, fontWeight: 700, cursor: "pointer", fontFamily: "inherit",
+              textTransform: "uppercase", letterSpacing: "0.06em",
+            }}>{f.l}</button>
+          ))}
+        </div>
+
+        {/* Sort */}
+        <div style={{ display: "flex", gap: 6, marginBottom: 16, justifyContent: "center", flexWrap: "wrap" }}>
+          <span style={{ fontSize: 11, color: COLORS.textMuted, alignSelf: "center" }}>Sort:</span>
+          {[
+            { v: "day0Roi", l: "Day 0 ROI" }, { v: "day90Roi", l: "Day 90 ROI" },
+            { v: "day0Cash", l: "Day 0 Cash" }, { v: "cac", l: "CAC (low→high)" }, { v: "customers", l: "Customers" }
+          ].map(s => (
+            <button key={s.v} onClick={() => setSortBy(s.v)} style={{
+              padding: "5px 12px", borderRadius: 2, border: `1px solid ${sortBy === s.v ? COLORS.accent : COLORS.border}`,
+              background: sortBy === s.v ? COLORS.accent : "transparent",
+              color: sortBy === s.v ? "#fff" : COLORS.textMuted,
+              fontSize: 10, fontWeight: 700, cursor: "pointer", fontFamily: "inherit",
+              textTransform: "uppercase", letterSpacing: "0.05em",
+            }}>{s.l}</button>
+          ))}
+        </div>
+
+        {/* Models */}
+        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          {sorted.map((m, i) => {
+            const isExpanded = expanded === m.id;
+            const isWinner = !!m.winner;
+            const isBroken = !!m.broken;
+
+            return (
+              <div key={m.id}
+                onClick={() => setExpanded(isExpanded ? null : m.id)}
+                style={{
+                  background: isWinner ? COLORS.winnerBg : isBroken ? COLORS.loserBg : COLORS.card,
+                  border: `1px solid ${isWinner ? COLORS.winnerBorder : isBroken ? COLORS.loserBorder : COLORS.border}`,
+                  borderRadius: 4,
+                  padding: "14px 18px",
+                  cursor: "pointer",
+                  transition: "all 0.2s",
+                }}>
+                {/* Main Row */}
+                <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                  {/* Rank */}
+                  <div style={{
+                    width: 28, height: 28, borderRadius: 4, display: "flex", alignItems: "center", justifyContent: "center",
+                    background: isWinner ? COLORS.winnerAccent + "30" : COLORS.inputBg,
+                    color: isWinner ? COLORS.winnerAccent : COLORS.textMuted,
+                    fontSize: 13, fontWeight: 700, flexShrink: 0,
+                  }}>{i + 1}</div>
+
+                  {/* Name + Badges */}
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                      <span style={{ fontSize: 14, fontWeight: 600, color: COLORS.text }}>{m.short}</span>
+                      {isWinner && <WinnerBadge type={m.winner} />}
+                      {isBroken && <BrokenBadge />}
+                    </div>
+                    <div style={{ fontSize: 11, color: COLORS.textMuted, marginTop: 2 }}>{m.verdict}</div>
+                  </div>
+
+                  {/* Key Metrics */}
+                  <div style={{ display: "flex", gap: 20, alignItems: "center", flexShrink: 0 }}>
+                    <div style={{ textAlign: "right" }}>
+                      <div style={{ fontSize: 10, color: COLORS.textMuted, textTransform: "uppercase" }}>Day 0 Cash</div>
+                      <div style={{ fontSize: 15, fontWeight: 700 }}>{fmt(m.day0Cash)}</div>
+                    </div>
+                    <div style={{ textAlign: "right" }}>
+                      <div style={{ fontSize: 10, color: COLORS.textMuted, textTransform: "uppercase" }}>CAC</div>
+                      <div style={{ fontSize: 15, fontWeight: 700 }}>{m.cac ? fmt(m.cac) : "N/A"}</div>
+                    </div>
+                    <div style={{ width: 130 }}>
+                      <div style={{ fontSize: 10, color: COLORS.textMuted, textTransform: "uppercase", marginBottom: 2 }}>Day 0 ROI</div>
+                      <RoiBar value={m.day0Roi} max={maxRoi} />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Expanded Details */}
+                {isExpanded && (
+                  <div style={{
+                    marginTop: 14, paddingTop: 14, borderTop: `1px solid ${COLORS.border}`,
+                  }}>
+                    {/* Funnel Flow */}
+                    <div style={{ marginBottom: 14 }}>
+                      <div style={{ fontSize: 11, fontWeight: 700, color: COLORS.accent, textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 8 }}>
+                        Funnel Flow
+                      </div>
+                      <div style={{ fontSize: 13, color: COLORS.text, fontWeight: 500 }}>{m.name}</div>
+                      <div style={{ fontSize: 12, color: COLORS.textDim, marginTop: 2 }}>
+                        Frontend: {m.frontend} → Mechanism: {m.mechanism} → CTA: {m.cta} → Backend: {m.backend}
+                      </div>
+                    </div>
+
+                    {/* Metrics Grid */}
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 10, marginBottom: 14 }}>
+                      <div style={{ background: COLORS.inputBg, borderRadius: 4, padding: "10px 12px" }}>
+                        <div style={{ fontSize: 10, color: COLORS.textMuted, textTransform: "uppercase" }}>Leads</div>
+                        <div style={{ fontSize: 16, fontWeight: 700 }}>{m.leads}</div>
+                      </div>
+                      <div style={{ background: COLORS.inputBg, borderRadius: 4, padding: "10px 12px" }}>
+                        <div style={{ fontSize: 10, color: COLORS.textMuted, textTransform: "uppercase" }}>Customers</div>
+                        <div style={{ fontSize: 16, fontWeight: 700, color: m.customers === 0 ? COLORS.red : COLORS.text }}>{m.customers}</div>
+                      </div>
+                      <div style={{ background: COLORS.inputBg, borderRadius: 4, padding: "10px 12px" }}>
+                        <div style={{ fontSize: 10, color: COLORS.textMuted, textTransform: "uppercase" }}>Lead-to-Action</div>
+                        <div style={{ fontSize: 16, fontWeight: 700 }}>{m.customers > 0 ? ((m.customers / m.leads) * 100).toFixed(1) + "%" : "0%"}</div>
+                      </div>
+                      <div style={{ background: COLORS.inputBg, borderRadius: 4, padding: "10px 12px" }}>
+                        <div style={{ fontSize: 10, color: COLORS.textMuted, textTransform: "uppercase" }}>Day 90 ROI</div>
+                        <div style={{ fontSize: 16, fontWeight: 700 }}>{m.day90Roi}×</div>
+                      </div>
+                      <div style={{ background: COLORS.inputBg, borderRadius: 4, padding: "10px 12px" }}>
+                        <div style={{ fontSize: 10, color: COLORS.textMuted, textTransform: "uppercase" }}>Nurture</div>
+                        <div style={{ fontSize: 16, fontWeight: 700, color: m.nurture === "High" ? COLORS.green : m.nurture === "Med" ? COLORS.yellow : COLORS.red }}>{m.nurture}</div>
+                      </div>
+                    </div>
+
+                    {/* Session Revenue if applicable */}
+                    {m.sessionRev > 0 && (
+                      <div style={{ display: "flex", gap: 10, marginBottom: 14 }}>
+                        <div style={{ background: COLORS.inputBg, borderRadius: 4, padding: "10px 12px", flex: 1 }}>
+                          <div style={{ fontSize: 10, color: COLORS.textMuted, textTransform: "uppercase" }}>Session Revenue</div>
+                          <div style={{ fontSize: 16, fontWeight: 700, color: COLORS.green }}>{fmt(m.sessionRev)}</div>
+                          <div style={{ fontSize: 11, color: COLORS.textDim }}>Revenue before enrollment</div>
+                        </div>
+                        <div style={{ background: COLORS.inputBg, borderRadius: 4, padding: "10px 12px", flex: 1 }}>
+                          <div style={{ fontSize: 10, color: COLORS.textMuted, textTransform: "uppercase" }}>Program Revenue</div>
+                          <div style={{ fontSize: 16, fontWeight: 700 }}>{fmt(m.programRev)}</div>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Analysis */}
+                    <div style={{
+                      background: isWinner ? COLORS.winnerAccent + "10" : COLORS.inputBg,
+                      borderRadius: 4, padding: 14,
+                      borderLeft: `3px solid ${isWinner ? COLORS.winnerAccent : isBroken ? COLORS.red : COLORS.border}`,
+                    }}>
+                      <div style={{ fontSize: 12, color: COLORS.textDim, lineHeight: 1.6 }}>{m.notes}</div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Summary Box */}
+        <div style={{
+          background: "#1a0d13",
+          border: `1px solid #db006355`,
+          borderRadius: 4,
+          padding: 24,
+          marginTop: 24,
+          borderLeft: `3px solid ${COLORS.accent}`,
+        }}>
+          <div style={{ fontSize: 12, fontWeight: 700, color: COLORS.accent, marginBottom: 10, textTransform: "uppercase", letterSpacing: "0.18em" }}>{BRAND.bottomLineLabel}</div>
+          <div style={{ fontSize: 13, color: COLORS.textDim, lineHeight: 1.7 }}>
+            Across all 22 variations at $3K ad spend, <span style={{ color: COLORS.text, fontWeight: 600 }}>paid strategy sessions ($299) dominate every other CTA</span> at every stage. Free calls are the worst-performing CTA — low show rate + low close rate = worst ROI. The two winning paths: <span style={{ color: "#4ade80", fontWeight: 700 }}>Free LM → VSL → Paid Call (5.5× Day 0 ROI)</span> for High Ticket and <span style={{ color: "#4ade80", fontWeight: 700 }}>Free Masterclass → Paid Call (5.4× Day 0 / 7.5× Day 90)</span> for the Membership validation phase, evolving to Masterclass → Membership at scale. The $27 Customer Magnet front-end only works at Scale phase with $10K+/mo volume. Never recommend free calls. Always recommend paid strategy sessions or direct membership enrollment.
+          </div>
+        </div>
+
+        {/* Footer */}
+        <div style={{ textAlign: "center", marginTop: 20, fontSize: 11, color: COLORS.textMuted }}>
+          {BRAND.footer}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+document.title = BRAND.pageTitle;
+ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(FunnelComparison));
+</script>
+</body>
+</html>
